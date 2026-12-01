@@ -2,7 +2,6 @@
   flake.modules.homeManager.cli =
     {
       pkgs,
-      lib,
       config,
       ...
     }:
@@ -19,8 +18,12 @@
         lg = "${pkgs.lazygit}/bin/lazygit";
 
         # Nix
-        nrs = "doas nixos-rebuild switch --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
-        nrb = "doas nixos-rebuild build --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
+        # nh reads the flake path from NH_FLAKE (cli/nix.nix)
+        nrs = "nh os switch";
+        nrb = "nh os build";
+        # Fallback without nh; path: also picks up files not yet added to git
+        nrs1 = "doas nixos-rebuild switch --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
+        nrb1 = "doas nixos-rebuild build --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
         nfu = "nix flake update";
 
         # Kubernetes
@@ -35,7 +38,6 @@
         ip = "ip --color --brief";
         # less = "${pkgs.tailspin}/bin/tspin";
         more = "${pkgs.bat}/bin/bat --paging=always";
-        tree = "${pkgs.eza}/bin/eza --tree";
         # wget = "${pkgs.wget2}/bin/wget2";
       };
 
@@ -47,9 +49,29 @@
         CLAUDE_CONFIG_DIR = "${config.xdg.configHome}/claude";
       };
 
+      # television ships its channels ("cable") separately; `tv update-channels`
+      # would download them into this read-only dir. Install the ones from the
+      # packaged source instead. nu-history reads nushell's own history file,
+      # which atuin leaves nearly empty, so point it at atuin.
+      xdg.configFile."television/cable".source = pkgs.runCommand "television-cable" { } ''
+        cp -r ${pkgs.television.src}/cable/unix "$out"
+        chmod -R u+w "$out"
+        cat > "$out/nu-history.toml" <<'TOML'
+        [metadata]
+        name = "nu-history"
+        description = "Shell history from atuin"
+
+        [source]
+        command = "atuin history list --cmd-only --reverse=false | awk '!seen[$0]++'"
+        no_sort = true
+        frecency = false
+        TOML
+      '';
+
       my.persist.directories = [
         ".local/share/atuin"
         ".local/share/zoxide"
+        ".cache/tealdeer"
       ];
 
       programs = {
@@ -85,30 +107,20 @@
             prettybat
           ];
         };
-        eza = {
-          enable = false;
-          enableFishIntegration = true;
-          #enableNushellIntegration = true;
-        };
-        broot = {
+        bottom.enable = true;
+        # tldr pages client; a user timer refreshes the page cache.
+        tealdeer = {
           enable = true;
-          settings = {
-            imports = lib.mkForce [
-              "verbs.hjson"
-              "skins/native-16.hjson"
-            ];
-            modal = false;
-            verbs = [
-              {
-                invocation = "zellij-edit";
-                key = "enter";
-                execution = "zellij edit {file}";
-                working_dir = "{root}";
-                leave_broot = false;
-                apply_to = "text_file";
-              }
-            ];
-          };
+          enableAutoUpdates = true;
+        };
+        television = {
+          enable = true;
+          # Shell integration is wired up manually in nushell.nix; fish keeps
+          # fzf's widgets, since tv's would also take atuin's Ctrl-R.
+          enableNushellIntegration = false;
+          enableFishIntegration = false;
+          enableBashIntegration = false;
+          enableZshIntegration = false;
         };
         jq.enable = true;
       };

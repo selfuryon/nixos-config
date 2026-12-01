@@ -53,6 +53,28 @@
                   ''
               }
             '')
+            # Manual replacement for `programs.television.enableNushellIntegration`.
+            # `tv init nu` hardcodes Ctrl-T (smart autocomplete) and Ctrl-R (history)
+            # regardless of its config. Ctrl-R belongs to atuin and zellij's default
+            # preset takes Ctrl-T for tab mode, so move both to Alt-T / Alt-R, which
+            # zellij leaves free.
+            (lib.mkAfter ''
+              source ${
+                pkgs.runCommand "tv-nushell-config.nu"
+                  {
+                    nativeBuildInputs = [
+                      config.programs.television.package
+                      pkgs.writableTmpDirAsHomeHook
+                    ];
+                  }
+                  ''
+                    tv init nu \
+                      | sed -e '/name: tv_\(completion\|history\),/{n;s/modifier: Control/modifier: Alt/}' \
+                      > "$out"
+                    [ "$(grep -c 'modifier: Alt' "$out")" -eq 2 ]
+                  ''
+              }
+            '')
           ];
           envFile.text = ''
             $env.EDITOR = "hx"
@@ -75,8 +97,12 @@
             zja = "${pkgs.zellij}/bin/zellij a";
 
             # Nix
-            nrs = "doas nixos-rebuild switch --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
-            nrb = "doas nixos-rebuild build --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
+            # nh reads the flake path from NH_FLAKE (cli/nix.nix)
+            nrs = "nh os switch";
+            nrb = "nh os build";
+            # Fallback without nh; path: also picks up files not yet added to git
+            nrs1 = "doas nixos-rebuild switch --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
+            nrb1 = "doas nixos-rebuild build --flake path:${config.home.homeDirectory}/src/personal/nixos-config";
             nfu = "nix flake update";
 
             # Kubernetes
@@ -91,7 +117,6 @@
             ip = "ip --color --brief";
             # less = "${pkgs.tailspin}/bin/tspin";
             more = "${pkgs.bat}/bin/bat --paging=always";
-            #tree = "${pkgs.eza}/bin/eza --tree";
             #wget = "${pkgs.wget2}/bin/wget2";
             nano = "${pkgs.helix}/bin/hx";
           };

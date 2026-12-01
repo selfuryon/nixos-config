@@ -58,17 +58,21 @@
         }))
         bubblewrap
         gocryptfs
+        ast-grep
         curl
+        doggo
         dua
         duf
-        entr
         fd
         git
+        gping
         htop
+        jaq
+        jnv
         kind
         lsof
         nixos-shell
-        p7zip
+        ouch
         pango
         rclone
         pijul
@@ -76,12 +80,14 @@
         rage
         devenv
         ripgrep
+        sd
         signify
         tcpdump
-        tldr
         tree
         uv
+        watchexec
         wget
+        xh
         zk
       ];
     };
