@@ -32,6 +32,17 @@
         ];
         ipv6_servers = true;
         require_dnssec = true;
+        # Pin well-run validating resolvers instead of load-balancing over the whole public list:
+        # some of those answer unbound's CD=1 queries with stale DNSSEC data (an expired DNSKEY
+        # RRSIG for slack.com), which unbound rejects as bogus and turns into SERVFAIL.
+        server_names = [
+          "cloudflare"
+          "cloudflare-ipv6"
+          "quad9-dnscrypt-ip4-nofilter-pri"
+          "quad9-dnscrypt-ip6-nofilter-pri"
+          "google"
+          "google-ipv6"
+        ];
 
         sources.public-resolvers = {
           urls = [
